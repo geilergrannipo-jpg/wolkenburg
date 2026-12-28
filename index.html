@@ -12,7 +12,7 @@
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:#4fb6dc;color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 h1,h2,h3,b.z,button{font-family:Grandstander,Nunito,system-ui,sans-serif}
-#himmel,#gl,#ov{position:fixed;inset:0;width:100%;height:100%}#ov{touch-action:none}
+#himmel,#gl,#ov{position:fixed;left:0;top:0;width:100%;height:100%}#fuehler{position:fixed;inset:0;visibility:hidden;pointer-events:none;padding-top:var(--t);padding-bottom:var(--u)}#deckel{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:4;pointer-events:none}.luecke{--u:10px}body.kampf #toast{top:auto;bottom:calc(var(--u) + 168px);max-width:94%}body.tafel #toast{bottom:auto;top:calc(var(--t) + 88px)}#ov{touch-action:none}
 button{font-weight:800;font-size:16px;line-height:1.1;color:var(--ink);border:0;border-radius:14px;padding:12px 14px;min-height:44px;background:var(--gelb);box-shadow:0 4px 0 var(--gelb2);cursor:pointer}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gelb2)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button.rot{background:var(--rot);color:#fff;box-shadow:0 4px 0 var(--rot2)}button.gruen{background:var(--gruen);color:#fff;box-shadow:0 4px 0 var(--gruen2)}button.still{background:var(--feld);box-shadow:0 4px 0 var(--linie)}
@@ -22,7 +22,7 @@ button:disabled{background:#cfd9dc;color:#5f747b;box-shadow:0 4px 0 #aebcc0}
 svg.i{width:1.25em;height:1.25em;vertical-align:-.28em;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<div id="himmel"></div><canvas id="gl"></canvas><canvas id="ov"></canvas>
+<div id="fuehler"></div><div id="himmel"></div><canvas id="gl"></canvas><canvas id="ov"></canvas>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="g" viewBox="0 0 24 24"><circle cx="12" cy="13" r="9.5" fill="#c67f00"/><circle cx="12" cy="11.5" r="9.5" fill="#ffc531"/><circle cx="12" cy="11.5" r="6.6" fill="#ffdf70"/><path d="M8.5 14.5v-5l2 1.6L12 8l1.5 3.1 2-1.6v5z" fill="#c67f00"/></symbol>
 <symbol id="h" viewBox="0 0 24 24"><g transform="rotate(-18 12 12)"><rect x="3" y="12" width="18" height="7" rx="3.5" fill="#8a4f2a"/><rect x="2" y="5" width="18" height="7.4" rx="3.7" fill="#b06f3c"/><ellipse cx="18.6" cy="8.7" rx="2.6" ry="3.5" fill="#f1c88f"/><ellipse cx="18.6" cy="8.7" rx="1.2" ry="1.8" fill="#c98f56"/></g></symbol>
@@ -90,7 +90,7 @@ svg.i{width:1.25em;height:1.25em;vertical-align:-.28em;flex:none}
 <div class="hud weg" id="kopf"></div><div class="hud weg" id="tdwahl"><div class="zeile"></div></div><div class="hud weg" id="leiste"></div>
 <div id="sheet" class="weg"></div><div id="dialog" class="weg"></div><div id="toast" style="opacity:0"></div>
 <script>window.addEventListener("error",function(e){var l=document.querySelector("#laden p");if(l&&!l.dataset.f&&(e.message||"").length)l.dataset.f=1,l.textContent=/webgl/i.test(e.message)?"Dieser Browser kann keine 3D-Grafik anzeigen. Öffne das Spiel bitte in Safari oder Chrome.":"Das Spiel konnte nicht starten: "+e.message})</script>
-<div id="laden"><div><h1>Wolkenburg</h1><p>Die Insel wird gebaut …</p></div></div>
+<div id="deckel"></div><div id="laden"><div><h1>Wolkenburg</h1><p>Die Insel wird gebaut …</p></div></div>
 <style>/* POLITUR */
 button{border:2px solid #0b2f3a;background:linear-gradient(#ffe07a,#ffc531 46%,#f7ae14);box-shadow:inset 0 2px 0 #fff8,inset 0 -4px 0 #0002,0 4px 0 #0b2f3a}
 button:active{box-shadow:inset 0 2px 0 #fff8,inset 0 -3px 0 #0002,0 1px 0 #0b2f3a}
@@ -113,7 +113,7 @@ button:disabled{background:linear-gradient(#dde5e7,#c3cfd3);box-shadow:inset 0 -
 .tk{touch-action:pan-x}#leiste,#leiste .r,#leiste .kn{pointer-events:none}#leiste button,#leiste .zeile{pointer-events:auto}.tk img{pointer-events:none;-webkit-user-drag:none}
 #tipp{display:flex;align-items:center;gap:8px;margin:7px 0 0;max-width:290px;min-height:44px;padding:3px 12px 4px 6px;text-align:left;border-radius:13px;background:linear-gradient(#2a6272,#17424e);color:#fff;box-shadow:inset 0 2px 0 #fff3,0 3px 0 #0b2f3a88}#tipp.kann{background:linear-gradient(#4cb868,#2c8646)}#tipp img{width:38px;height:36px;object-fit:contain;flex:none}#tipp b{display:block;font:800 15px/1.1 Grandstander,sans-serif}#tipp small{font:600 12.5px/1.2 Nunito,sans-serif;display:block}
 #mregler{width:100%;height:44px;accent-color:#3fae5a;margin:0}.schnell button{flex:1 1 60px;padding:10px 4px;font-size:15px}.wackel{animation:wackel .5s ease-in-out infinite alternate}@keyframes wackel{from{transform:rotate(-3deg)}to{transform:rotate(3deg) scale(1.04)}}.plopp{animation:plopp .5s backwards}
-#tdwahl{top:calc(var(--t) + 86px);pointer-events:none}#tdwahl .zeile{pointer-events:auto;max-width:440px;margin:0 auto;border:2px solid #0b2f3a;background:linear-gradient(#fff,#e6f2ef);box-shadow:0 5px 0 #0b2f3a66;gap:7px;padding:6px 8px}#tdwahl .zeile img{width:44px;height:48px}#tdwahl .zeile b{font-size:15px}#tdwahl .zeile button{padding:7px 9px;font-size:14px;line-height:1.15}#tdwahl .zeile .zk{padding:0;align-self:center}#tdwahl .zu{filter:grayscale(.8);opacity:.7}
+#tdwahl{bottom:calc(var(--u) + 146px);pointer-events:none}#tdwahl .zeile{pointer-events:auto;max-width:440px;margin:0 auto;border:2px solid #0b2f3a;background:linear-gradient(#fff,#e6f2ef);box-shadow:0 5px 0 #0b2f3a66;gap:7px;padding:6px 8px}#tdwahl .zeile img{width:44px;height:48px}#tdwahl .zeile b{font-size:15px}#tdwahl .zeile button{padding:7px 9px;font-size:14px;line-height:1.15}#tdwahl .zeile .zk{padding:0;align-self:center}#tdwahl .zu{filter:grayscale(.8);opacity:.7}
 #code{width:100%;height:96px;border:2px solid #0b2f3a;border-radius:12px;padding:8px 10px;font:600 16px/1.35 ui-monospace,monospace;background:#fff;color:var(--ink);resize:none;user-select:text;-webkit-user-select:text;word-break:break-all;margin-top:8px}
 </style>
 <script src="three.min.js"></script>

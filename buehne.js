@@ -10,10 +10,20 @@
   const ov = $('ov'), cx = ov.getContext('2d');
   const S = { ox: 0, oz: 0, luft: 2.4, W: 1, H: 1 };
   const cam = { x: 0, z: 0, d: 40, yaw: Math.PI / 4, p: .86, zx: 0, zz: 0, zd: 40, min: 13, max: 75, gr: 18 };
-  let feinheit = 2; function groesse() { const w = innerWidth, h = innerHeight, r = Math.min(2, devicePixelRatio || 1); S.W = w; S.H = h; ren.setPixelRatio(Math.min(r, feinheit)); ren.setSize(w, h, false); ov.width = w * r; ov.height = h * r; cx.setTransform(r, 0, 0, r, 0, 0); kam.aspect = w / h; kam.updateProjectionMatrix(); }
-  addEventListener('resize', groesse); groesse();
+  // Die Zeichenfläche bekommt ihre Größe fest in Pixeln. So passen Bild und Fingertipps immer zusammen,
+  // auch wenn das iPhone vom Startbildschirm aus eine andere Fensterhöhe meldet, als es anzeigt.
+  let feinheit = 2, masse = ''; const fuehler = $('fuehler');
+  function groesse() {
+    const f = fuehler.getBoundingClientRect(), w = Math.round(Math.max(320, innerWidth || f.width)), h = Math.round(Math.max(innerHeight || 0, f.height, 320)), r = Math.min(2, devicePixelRatio || 1), k = [w, h, r, feinheit, Math.round(f.height)].join(); if (k === masse) return false; masse = k;
+    for (const i of ['himmel', 'gl', 'ov']) { $(i).style.width = w + 'px'; $(i).style.height = h + 'px'; } S.W = w; S.H = h; const lu = Math.max(0, h - f.height); document.documentElement.classList.toggle('luecke', lu > 20); const cs = getComputedStyle(fuehler); S.O = Math.max(0, (parseFloat(cs.paddingTop) || 8) - 8); S.U = lu + Math.max(0, (parseFloat(cs.paddingBottom) || 10) - 10);
+    ren.setPixelRatio(Math.min(r, feinheit)); ren.setSize(w, h, false); ov.width = w * r; ov.height = h * r; cx.setTransform(r, 0, 0, r, 0, 0); kam.aspect = w / h; kam.updateProjectionMatrix(); if (g.BU && g.BU.neueGroesse) g.BU.neueGroesse(); return true;
+  }
+  for (const e of ['orientationchange', 'pageshow']) addEventListener(e, () => { groesse(); setTimeout(groesse, 300); }); if (g.visualViewport) g.visualViewport.addEventListener('resize', () => groesse()); if (g.ResizeObserver) new ResizeObserver(() => groesse()).observe(fuehler);
+  // Fingerposition (Fenster) → Stelle auf der Zeichenfläche, immer an ihrer wirklichen Lage gemessen
+  const stelle = (px, py) => { const r = ov.getBoundingClientRect(); return [(px - r.left) * S.W / (r.width || S.W), (py - r.top) * S.H / (r.height || S.H)]; };
+  addEventListener('resize', () => groesse()); groesse();
   // Ruckelt es auf dem Gerät, wird das Bild etwas gröber gerechnet statt langsamer
-  let lahm = 0, bilderZahl = 0; function regler(dt) { if (++bilderZahl < 60 || dt >= .1) return; lahm = Math.max(0, lahm + (dt > .045 ? 1 : -1.5)); if (lahm > 45 && feinheit > 1) { feinheit = feinheit > 1.5 ? 1.5 : feinheit > 1.2 ? 1.2 : 1; lahm = 0; bilderZahl = 0; groesse(); } }
+  let lahm = 0, bilderZahl = 0; function regler(dt) { if (!(bilderZahl % 30)) groesse(); if (++bilderZahl < 60 || dt >= .1) return; lahm = Math.max(0, lahm + (dt > .045 ? 1 : -1.5)); if (lahm > 45 && feinheit > 1) { feinheit = feinheit > 1.5 ? 1.5 : feinheit > 1.2 ? 1.2 : 1; lahm = 0; bilderZahl = 0; groesse(); } }
   function kamera(dt) {
     cam.zx = Math.max(-cam.gr, Math.min(cam.gr, cam.zx)); cam.zz = Math.max(-cam.gr, Math.min(cam.gr, cam.zz)); cam.zd = Math.max(cam.min, Math.min(cam.max, cam.zd));
     const k = 1 - Math.pow(.00001, dt); cam.x += (cam.zx - cam.x) * k; cam.z += (cam.zz - cam.z) * k; cam.d += (cam.zd - cam.d) * k; setze();
@@ -21,10 +31,10 @@
   function setze() { const c = Math.cos(cam.p); kam.position.set(cam.x + Math.sin(cam.yaw) * c * cam.d, Math.sin(cam.p) * cam.d, cam.z + Math.cos(cam.yaw) * c * cam.d); kam.lookAt(cam.x, 0, cam.z); kam.updateMatrixWorld(); }
   const v = new T.Vector3(), ray = new T.Raycaster(), eb = new T.Plane(new T.Vector3(0, 1, 0), 0), ndc = new T.Vector2();
   const schirm = (x, y, z) => { v.set(x, y, z).project(kam); return [(v.x + 1) / 2 * S.W, (1 - v.y) / 2 * S.H]; };
-  const strahl = (px, py) => { ndc.set(px / S.W * 2 - 1, 1 - py / S.H * 2); ray.setFromCamera(ndc, kam); return ray; };
+  const strahl = (qx, qy) => { const [px, py] = stelle(qx, qy); ndc.set(px / S.W * 2 - 1, 1 - py / S.H * 2); ray.setFromCamera(ndc, kam); return ray; };
   const boden = (px, py) => { strahl(px, py); const q = ray.ray.intersectPlane(eb, v); return q ? [q.x - S.ox, q.z - S.oz] : [0, 0]; };  // in Feldern
   // Kamera so setzen, dass ein Rechteck (Welt) zwischen den Leisten sichtbar ist
-  function passe(hx, hz, oben, unten, faktor = 1) { cam.zx = cam.x = 0; cam.zz = cam.z = 0; cam.zd = cam.d = 8; const pts = [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]; for (let i = 0; i < 120; i++) { setze(); const q = pts.map(p => schirm(p[0], 0, p[1])), xs = q.map(a => a[0]), ys = q.map(a => a[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys); if (w < S.W - 12 && h < S.H - oben - unten) break; cam.d *= 1.03; } cam.max = cam.d * 1.15; cam.d *= faktor; setze(); for (let i = 0; i < 6; i++) { const q = pts.map(p => schirm(p[0], 0, p[1])), ys = q.map(a => a[1]), m = (Math.max(...ys) + Math.min(...ys)) / 2, soll = oben + (S.H - oben - unten) / 2, f = (m - soll) * cam.d * .0009; cam.x += Math.sin(cam.yaw) * f; cam.z += Math.cos(cam.yaw) * f; setze(); } cam.zx = cam.x; cam.zz = cam.z; cam.zd = cam.d; }
+  function passe(hx, hz, oben, unten, faktor = 1) { oben += S.O || 0; unten += S.U || 0; cam.zx = cam.x = 0; cam.zz = cam.z = 0; cam.zd = cam.d = 8; const pts = [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]; for (let i = 0; i < 120; i++) { setze(); const q = pts.map(p => schirm(p[0], 0, p[1])), xs = q.map(a => a[0]), ys = q.map(a => a[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys); if (w < S.W - 12 && h < S.H - oben - unten) break; cam.d *= 1.03; } cam.max = cam.d * 1.15; cam.d *= faktor; setze(); for (let i = 0; i < 6; i++) { const q = pts.map(p => schirm(p[0], 0, p[1])), ys = q.map(a => a[1]), m = (Math.max(...ys) + Math.min(...ys)) / 2, soll = oben + (S.H - oben - unten) / 2, f = (m - soll) * cam.d * .0009; cam.x += Math.sin(cam.yaw) * f; cam.z += Math.cos(cam.yaw) * f; setze(); } cam.zx = cam.x; cam.zz = cam.z; cam.zd = cam.d; }
 
   // Himmel und Wolken
   const wgeo = new T.IcosahedronGeometry(1, 2); { const a = wgeo.attributes.position, n = wgeo.attributes.normal, f = [], o = new T.Color('#8fb9dc'), h = new T.Color('#ffffff'), c = new T.Color(); for (let i = 0; i < a.count; i++) { const l = Math.hypot(a.getX(i), a.getY(i), a.getZ(i)), y = a.getY(i) / l; n.setXYZ(i, a.getX(i) / l, y, a.getZ(i) / l); c.copy(o).lerp(h, Math.min(1, Math.max(0, y * .75 + .5))); f.push(c.r, c.g, c.b); } wgeo.setAttribute('color', new T.Float32BufferAttribute(f, 3)); }
@@ -32,7 +42,7 @@
   const wd = []; { const r = g.zufall(4); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + r(), d = 28 + r() * 26, y = -6 - r() * 12, k = 1 + r() * .5; for (let j = 0; j < 7; j++) { const q = 1 - Math.abs(j - 3) / 4.4; wd.push([a, d, y, (j - 3) * 1.25 * k + r() * .5, q * .7 * k + (j % 2) * .25, (r() - .5) * 1.7, (.75 + q * 1.35 + r() * .35) * k]); } } }
   const m4 = new T.Matrix4(), qq = new T.Quaternion(), sk = new T.Vector3(), ps = new T.Vector3(), eu = new T.Euler(), col = new T.Color();
   function wolkenZug(t) { wd.forEach((w, i) => { const a = w[0] + t * .006, c = Math.cos(a), s = Math.sin(a); ps.set(c * w[1] - s * w[3], w[2] + w[4], s * w[1] + c * w[3] + w[5]); m4.compose(ps, qq.identity(), sk.set(w[6] * 1.15, w[6] * .82, w[6])); wolken.setMatrixAt(i, m4); }); wolken.instanceMatrix.needsUpdate = true; } wolkenZug(0);
-  function himmel(b) { const h = M.BIOM[b].himmel; $('himmel').style.background = `radial-gradient(circle at 12% 4%, #fffbe6dd 0, #fff1b866 9%, #fff1b800 34%), linear-gradient(${h[0]},${h[1]} 55%,${h[2]})`; }
+  function himmel(b) { const h = M.BIOM[b].himmel; $('himmel').style.background = `radial-gradient(circle at 12% 4%, #fffbe6dd 0, #fff1b866 9%, #fff1b800 34%), linear-gradient(${h[0]},${h[1]} 55%,${h[2]})`; $('deckel').style.background = h[0]; document.body.style.background = h[2]; }
   // kleine Inseln in der Ferne
   const fern = new T.Group(); for (const [x, y, z, s] of [[-34, -7, -20, 1], [24, -10, -36, .8], [38, -12, 16, .9], [-22, -14, 34, .7]]) { const q = M.insel('wiese', 5, 4.5, { seed: x + 60, tief: .5, natur: 14, nmin: .1 }); q.position.set(x, y, z); q.scale.setScalar(s); fern.add(q); } sz.add(fern);
 
@@ -91,5 +101,5 @@
   const klang = (k, pause = 45) => { const n = performance.now(); if (n - (letzte[k] || 0) < pause) return; letzte[k] = n; KL[k] && KL[k](); };
   addEventListener('pointerdown', () => { try { ac = ac || new (g.AudioContext || g.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { } }, true);
 
-  g.BU = { T, ren, sz, kam, welt, ov, cx, S, cam, kamera, setze, schirm, strahl, boden, passe, wolkenZug, himmel, mauern, halme, regler, gebMesh, figMesh, bossMesh, foto, funken, ring, text, texte, ketten, effekte, leereEffekte, bilder, bild, IC, klang, stumm: x => stumm = x };
+  g.BU = { T, stelle, groesse, ren, sz, kam, welt, ov, cx, S, cam, kamera, setze, schirm, strahl, boden, passe, wolkenZug, himmel, mauern, halme, regler, gebMesh, figMesh, bossMesh, foto, funken, ring, text, texte, ketten, effekte, leereEffekte, bilder, bild, IC, klang, stumm: x => stumm = x };
 })(globalThis);

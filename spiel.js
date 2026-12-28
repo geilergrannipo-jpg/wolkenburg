@@ -81,7 +81,7 @@
   }
   function aufgabe() { const a = AUFG[S.q], e = $('quest'); if (!a || modus !== 'dorf' || malen || geist || ordnung || alarm) { e.classList.add('weg'); return; } e.classList.remove('weg'); const [i, s] = a[1](S), r = R(a[2], a[3]); e.innerHTML = `<div>${a[0]}<small>${s > 1 ? Math.min(i, s) + ' von ' + s + ', ' : ''}Belohnung ${preis(r, 0)}</small></div>${i >= s ? '<button class="gruen" data-a="lohn">Abholen</button>' : ''}`; }
   function leisten() {
-    const d = modus === 'dorf'; zeig('oben-w', d); zeig('unten', d && !sel && !geist && !malen && !ordnung); zeig('wahl', d && (sel || geist || malen || ordnung)); zeig('kopf', !d); zeig('leiste', !d); if (d) { aufgabe(); tippZeile(); kopfzeile(1); $('pt').textContent = S.tr.length; zeig('pt', S.tr.length); const n = Object.keys(D.geb).filter(t => !D.geb[t].deko && t !== 'mauer' && alle(t).length < maxZahl(t) && kann(D.kosten(t, 1))).length; $('pb').textContent = n; zeig('pb', n); wahlFeld(); }
+    const d = modus === 'dorf'; document.body.classList.toggle('kampf', !d); zeig('oben-w', d); zeig('unten', d && !sel && !geist && !malen && !ordnung); zeig('wahl', d && (sel || geist || malen || ordnung)); zeig('kopf', !d); zeig('leiste', !d); if (d) { aufgabe(); tippZeile(); kopfzeile(1); $('pt').textContent = S.tr.length; zeig('pt', S.tr.length); const n = Object.keys(D.geb).filter(t => !D.geb[t].deko && t !== 'mauer' && alle(t).length < maxZahl(t) && kann(D.kosten(t, 1))).length; $('pb').textContent = n; zeig('pb', n); wahlFeld(); }
   }
   let sheetF = null;
   function sheet(titel, tabs, tab, inhalt) { sheetF = (t = tab) => { tab = t; $('sheet').innerHTML = `<div class="bl"><header><h2>${typeof titel === 'function' ? titel() : titel}</h2><button class="zk" data-a="zu" aria-label="Schließen">${ico('x')}</button></header>${tabs ? `<div class="tabs">${tabs.map((n, i) => `<button data-tab="${i}" class="${i === tab ? 'an' : ''}">${n}</button>`).join('')}</div>` : ''}<div class="in">${inhalt(tab)}</div></div>`; }; sheetF(); zeig('sheet', 1); }
@@ -212,7 +212,7 @@
   let boden = null, bodenKey = '', objs = [], leute = [], sel = null, geist = null, malen = null, markier = null, rangeR = null;
   const T = BU.T;
   function insel3d(key, mach) { if (bodenKey === key) return; if (boden) { BU.sz.remove(boden); boden.userData.weg.forEach(q => q.dispose()); } boden = mach(); bodenKey = key; BU.sz.add(boden); }
-  function leeren() { $('tdwahl').classList.add('weg'); alarm = 0; schiffe = []; $('alarm').classList.add('weg'); BU.welt.clear(); if (zug) clearTimeout(zug.warte); zug = zugFig = null; objs = []; leute = []; units.clear(); BU.leereEffekte(); BU.mauern([]); markier = rangeR = sperr = null; }
+  function leeren() { $('tdwahl').classList.add('weg'); document.body.classList.remove('tafel'); alarm = 0; schiffe = []; $('alarm').classList.add('weg'); BU.welt.clear(); if (zug) clearTimeout(zug.warte); zug = zugFig = null; objs = []; leute = []; units.clear(); BU.leereEffekte(); BU.mauern([]); markier = rangeR = sperr = null; }
   const setzOrt = (o, b) => { const s = D.geb[b.t].s; o.grp.position.set(b.x + s / 2 + W.ox, 0, b.y + s / 2 + W.oz); };
   function gebDazu(b, ref) { if (b.t === 'mauer') return null; if (b.t === 'boss') { const o = BU.bossMesh(b.w); o.b = b; o.grp.position.set(b.cx + W.ox, 0, b.cy + W.oz); BU.welt.add(o.grp); objs.push(o); return o; } const o = BU.gebMesh(b.t, b.l); o.b = ref || b; setzOrt(o, b); if (b.t === 'weg') o.m.castShadow = false; BU.welt.add(o.grp); objs.push(o); return o; }
   const obj = b => objs.find(o => o.b === b), mauerNeu = () => BU.mauern(S.b.filter(b => b.t === 'mauer'));
@@ -336,7 +336,7 @@
     if (l._a !== a) l.firstChild.innerHTML = l._a = a; if (l._b !== b) l.lastChild.innerHTML = l._b = b; l.querySelectorAll('[data-a=tdt]').forEach(q => q.classList.toggle('an', q.dataset.t === tbau)); tdTafel(); kk = ''; tdKopf(); tdFelder();
   }
   function tdTafel() { // Angetippter Turm: eigene Tafel oben
-    const e = $('tdwahl'); if (modus !== 'td' || !td || td.ende || !tturm || !td.tu.includes(tturm)) { e.classList.add('weg'); return; } const w = td.werte(tturm), k = td.upKosten(tturm); e.classList.remove('weg'); $('toast').style.opacity = 0;
+    const e = $('tdwahl'); if (modus !== 'td' || !td || td.ende || !tturm || !td.tu.includes(tturm)) { e.classList.add('weg'); document.body.classList.remove('tafel'); return; } document.body.classList.add('tafel'); const w = td.werte(tturm), k = td.upKosten(tturm); e.classList.remove('weg'); $('toast').style.opacity = 0;
     e.firstElementChild.innerHTML = `${img(tturm.t, [1, 3, 5, 7][tturm.l - 1])}<div><b>${D.geb[tturm.t].n} ${tturm.l}</b><small>Schaden ${Math.round(w.dmg)}</small></div>${k ? `<button class="gruen" data-k="${k}" data-a="tdup">Stärker<br>${k}</button>` : '<span class="zahl">Max</span>'}<button class="still" data-a="tdweg">Verkauf<br>+${Math.round(tturm.wert * .7)}</button><button class="zk" data-a="tdzu" aria-label="Schließen">${ico('x')}</button>`;
   }
   // Bauplätze: helle Felder auf allem, was frei ist; kräftiger, sobald ein Turm gewählt ist
@@ -400,7 +400,7 @@
   });
   const hoch = e => {
     if (!fi.has(e.pointerId)) return; fi.delete(e.pointerId); clearInterval(halt); const q = gest; if (fi.size) { if (fi.size === 1 && q) gest = { zwei: 1, tot: 1 }; return; } gest = null; const f = tdG; if (f) tdGeistWeg(); if (!q || q.zwei || e.type === 'pointercancel') { if (f) tdFelder(); return; } if (q.turm) { if (td && !td.ende) tdLoslassen(f, q.turm); return; } const [a, b] = BU.boden(e.clientX, e.clientY);
-    if (q.weit || q.dauer) return; if (modus === 'dorf') { if (malen) return mauerMal(a, b); if (geist) { if (!q.zieh) { const s = D.geb[geist.t].s; geist.x = Math.max(0, Math.min(N - s, Math.round(a - s / 2))); geist.y = Math.max(0, Math.min(N - s, Math.round(b - s / 2))); geistNeu(); } return; } for (const w of blasen) if (Math.hypot(w[0] - e.clientX, w[1] - e.clientY) < 27) return sammle(w[2]); const t = trefferGeb(e.clientX, e.clientY); waehle(t === sel ? null : t || null); }
+    if (q.weit || q.dauer) return; if (modus === 'dorf') { if (malen) return mauerMal(a, b); if (geist) { if (!q.zieh) { const s = D.geb[geist.t].s; geist.x = Math.max(0, Math.min(N - s, Math.round(a - s / 2))); geist.y = Math.max(0, Math.min(N - s, Math.round(b - s / 2))); geistNeu(); } return; } const [bx, by] = BU.stelle(e.clientX, e.clientY); for (const w of blasen) if (Math.hypot(w[0] - bx, w[1] - by) < 27) return sammle(w[2]); const t = trefferGeb(e.clientX, e.clientY); waehle(t === sel ? null : t || null); }
     else if (modus === 'td') { if (td && !td.ende) tippTD(e.clientX, e.clientY); } else tippKampf(a, b);
   };
   // Turm aus der Leiste auf die Wiese ziehen
@@ -461,7 +461,7 @@
     requestAnimationFrame(bild); const sparen = modus === 'dorf' && !gest && !document.querySelector('#sheet:not(.weg)') ? 28 : 0; if (jetzt - vor < sparen) return; const dt = Math.min(.1, (jetzt - vor) / 1000 || .016); vor = jetzt; bildNr++; BU.regler(dt); const n = Date.now(); if (n - okZeit > 900) { const pause = (n - okZeit) / 1000, vorher = S.b.reduce((s, b) => s + (b.a || 0), 0); wirtschaft(pause); okZeit = n; dorfT++; if (pause > 7200 && ruhig()) { const e = raubNachts(pause); if (e) { if (alarm) alarmAus(); raubBericht(e, S.b.reduce((s, b) => s + (b.a || 0), 0) - vorher); sichern(true); leisten(); } } else raubTakt(Math.min(3, pause)); if (modus === 'dorf') { if (!(dorfT % 3)) { aufgabe(); tippZeile(); } if (sel && (sel.t === 'mine' || sel.t === 'saege') && !(dorfT % 5) && !gest) wahlFeld(); } if (!(dorfT % 12) && modus === 'dorf') sichern(); }
     schritt(dt, jetzt / 1000); if (modus === 'dorf') kopfzeile(); BU.ren.shadowMap.needsUpdate = !(bildNr % (modus === 'dorf' ? 3 : 2)); BU.ren.render(BU.sz, BU.kam); overlay(dt, jetzt / 1000);
   }
-  addEventListener('visibilitychange', () => { if (document.hidden) sichern(true); }); addEventListener('pagehide', () => sichern(true)); addEventListener('resize', () => { if (modus === 'td') BU.passe(D.TDW / 2 + .1, D.TDH / 2 + .1, 100, 176); });
+  addEventListener('visibilitychange', () => { if (document.hidden) sichern(true); }); addEventListener('pagehide', () => sichern(true)); BU.neueGroesse = () => { if (modus === 'td' && td) { BU.passe(D.TDW / 2 + .1, D.TDH / 2 + .1, 100, 176); } else if (modus === 'dorf') cam.max = Math.max(cam.max, 60); };
 
   function start(d) {
     if (d && gut(d.s) && d.s.n >= S.n) S = laden(d.s); const weg = Math.max(0, (Date.now() - S.zeit) / 1000), vorher = S.b.reduce((s, b) => s + (b.a || 0), 0); wirtschaft(weg); BU.stumm(S.stumm); BU.bilder(); document.querySelectorAll('[data-ic]').forEach(i => i.src = BU.IC[i.dataset.ic]); zuhause(); requestAnimationFrame(bild);
