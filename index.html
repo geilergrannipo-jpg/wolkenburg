@@ -89,7 +89,7 @@ svg.i{width:1.25em;height:1.25em;vertical-align:-.28em;flex:none}
 </style>
 <div class="hud weg" id="kopf"></div><div class="hud weg" id="leiste"></div>
 <div id="sheet" class="weg"></div><div id="dialog" class="weg"></div><div id="toast" style="opacity:0"></div>
-<script>window.addEventListener("error",function(e){var l=document.querySelector("#laden p");if(l&&(e.message||"").length)l.textContent=/webgl/i.test(e.message)?"Dieser Browser kann keine 3D-Grafik anzeigen. Öffne das Spiel bitte in Safari oder Chrome.":"Das Spiel konnte nicht starten: "+e.message})</script>
+<script>window.addEventListener("error",function(e){var l=document.querySelector("#laden p");if(l&&!l.dataset.f&&(e.message||"").length)l.dataset.f=1,l.textContent=/webgl/i.test(e.message)?"Dieser Browser kann keine 3D-Grafik anzeigen. Öffne das Spiel bitte in Safari oder Chrome.":"Das Spiel konnte nicht starten: "+e.message})</script>
 <div id="laden"><div><h1>Wolkenburg</h1><p>Die Insel wird gebaut …</p></div></div>
 <style>/* POLITUR */
 button{border:2px solid #0b2f3a;background:linear-gradient(#ffe07a,#ffc531 46%,#f7ae14);box-shadow:inset 0 2px 0 #fff8,inset 0 -4px 0 #0002,0 4px 0 #0b2f3a}
