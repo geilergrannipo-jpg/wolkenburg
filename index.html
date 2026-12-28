@@ -87,7 +87,7 @@ svg.i{width:1.25em;height:1.25em;vertical-align:-.28em;flex:none}
 #toast{position:fixed;left:50%;top:calc(var(--t) + 118px);transform:translateX(-50%);background:var(--tief);color:#fff;border-radius:14px;padding:10px 16px;z-index:9;max-width:88%;text-align:center;font-size:15px;transition:opacity .25s;pointer-events:none}
 #laden{position:fixed;inset:0;background:#4fb6dc;display:grid;place-items:center;z-index:20;text-align:center;transition:opacity .4s}#laden h1{color:#fff;font-size:46px;margin:0;line-height:1}#laden p{color:#0e3440;margin:8px 0 0}
 </style>
-<div class="hud weg" id="kopf"></div><div class="hud weg" id="leiste"></div>
+<div class="hud weg" id="kopf"></div><div class="hud weg" id="tdwahl"><div class="zeile"></div></div><div class="hud weg" id="leiste"></div>
 <div id="sheet" class="weg"></div><div id="dialog" class="weg"></div><div id="toast" style="opacity:0"></div>
 <script>window.addEventListener("error",function(e){var l=document.querySelector("#laden p");if(l&&!l.dataset.f&&(e.message||"").length)l.dataset.f=1,l.textContent=/webgl/i.test(e.message)?"Dieser Browser kann keine 3D-Grafik anzeigen. Öffne das Spiel bitte in Safari oder Chrome.":"Das Spiel konnte nicht starten: "+e.message})</script>
 <div id="laden"><div><h1>Wolkenburg</h1><p>Die Insel wird gebaut …</p></div></div>
@@ -113,11 +113,14 @@ button:disabled{background:linear-gradient(#dde5e7,#c3cfd3);box-shadow:inset 0 -
 .tk{touch-action:pan-x}#leiste,#leiste .r,#leiste .kn{pointer-events:none}#leiste button,#leiste .zeile{pointer-events:auto}.tk img{pointer-events:none;-webkit-user-drag:none}
 #tipp{display:flex;align-items:center;gap:8px;margin:7px 0 0;max-width:290px;min-height:44px;padding:3px 12px 4px 6px;text-align:left;border-radius:13px;background:linear-gradient(#2a6272,#17424e);color:#fff;box-shadow:inset 0 2px 0 #fff3,0 3px 0 #0b2f3a88}#tipp.kann{background:linear-gradient(#4cb868,#2c8646)}#tipp img{width:38px;height:36px;object-fit:contain;flex:none}#tipp b{display:block;font:800 15px/1.1 Grandstander,sans-serif}#tipp small{font:600 12.5px/1.2 Nunito,sans-serif;display:block}
 #mregler{width:100%;height:44px;accent-color:#3fae5a;margin:0}.schnell button{flex:1 1 60px;padding:10px 4px;font-size:15px}.wackel{animation:wackel .5s ease-in-out infinite alternate}@keyframes wackel{from{transform:rotate(-3deg)}to{transform:rotate(3deg) scale(1.04)}}.plopp{animation:plopp .5s backwards}
+#tdwahl{top:calc(var(--t) + 86px);pointer-events:none}#tdwahl .zeile{pointer-events:auto;max-width:440px;margin:0 auto;border:2px solid #0b2f3a;background:linear-gradient(#fff,#e6f2ef);box-shadow:0 5px 0 #0b2f3a66;gap:7px;padding:6px 8px}#tdwahl .zeile img{width:44px;height:48px}#tdwahl .zeile b{font-size:15px}#tdwahl .zeile button{padding:7px 9px;font-size:14px;line-height:1.15}#tdwahl .zeile .zk{padding:0;align-self:center}#tdwahl .zu{filter:grayscale(.8);opacity:.7}
 #code{width:100%;height:96px;border:2px solid #0b2f3a;border-radius:12px;padding:8px 10px;font:600 16px/1.35 ui-monospace,monospace;background:#fff;color:var(--ink);resize:none;user-select:text;-webkit-user-select:text;word-break:break-all;margin-top:8px}
 </style>
 <script src="three.min.js"></script>
 <script src="daten.js"></script><script src="kampf.js"></script><script src="optik.js"></script><script src="modelle.js"></script><script src="buehne.js"></script><script src="spiel.js"></script>
 <script>
+// Neue Version fertig geladen: im Dorf kurz neu starten, nie mitten im Kampf
+if('serviceWorker'in navigator&&navigator.serviceWorker.controller){let neu=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(neu)return;neu=1;const t=setInterval(()=>{const zu=i=>document.getElementById(i).classList.contains('weg');if(window.SPIEL&&SPIEL.modus==='dorf'&&!SPIEL.alarm&&zu('sheet')&&zu('dialog')&&zu('wahl')&&!document.hidden){clearInterval(t);SPIEL.sichern(true);location.reload()}},700)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})})}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{try{if(!localStorage.getItem('wolkenburg-offline')){localStorage.setItem('wolkenburg-offline','1');setTimeout(()=>SPIEL.hinweis('Fertig geladen: läuft jetzt auch ohne Internet'),1500)}}catch(e){}}).catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script>
