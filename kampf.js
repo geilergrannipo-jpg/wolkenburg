@@ -204,8 +204,8 @@
   const beute = (stufe, f) => ({ g: D.rund(D.L(stufe) * f), h: D.rund(D.L(stufe) * f) });
 
   // ---------- Überfälle auf das eigene Dorf ----------
-  function ueberfall(n) {
-    const r = zufall(n * 331 + 7), st = 1 + (n - 1) / 5, wellen = [], pool = ['schwert', 'schwert', 'schuetze'];
+  function ueberfall(n, seed = 0) {
+    const r = zufall(n * 331 + 7 + seed), st = 1 + (n - 1) / 5, wellen = [], pool = ['schwert', 'schwert', 'schuetze'];
     if (n > 2) pool.push('dieb', 'golem'); if (n > 6) pool.push('bombe', 'golem'); if (n > 10) pool.push('magier', 'golem'); if (n > 15) pool.push('ballon'); if (n > 21) pool.push('heiler', 'magier'); if (n > 27) pool.push('drache');
     for (let w = 0; w < 3; w++) {
       let budget = Math.round((2.5 + n * 1.75) * (.7 + .35 * w)); const liste = [], seiten = 1 + (n > 4) + (n > 12), start = Math.floor(r() * 4);
@@ -216,8 +216,42 @@
       }
       wellen.push(liste);
     }
-    return { wellen, lohn: beute(Math.min(8.5, st), .9) };
+    return { wellen, lohn: beute(Math.max(1, Math.min(8.5, st)), .9) };
   }
+
+  // ---------- Dorf sinnvoll anordnen: Burg in die Mitte, Türme rundum verteilt, Mauerringe, Rest außen ----------
+  function ordne(geb) {
+    const S2 = [12, 9, 16, 6, 19, 3, 22, 0, 25], occ = new Set(), neuB = new Map(), key = (x, y) => x + ',' + y;
+    const frei = (x, y, s) => { if (x < 0 || y < 0 || x + s > N || y + s > N) return false; for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) if (occ.has(key(x + i, y + j))) return false; return true; };
+    const leg = (b, x, y) => { const s = D.geb[b.t].s; neuB.set(b, [x, y]); for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) occ.add(key(x + i, y + j)); };
+    const alle = t => geb.filter(b => b.t === t).sort((a, b) => b.l - a.l);
+    leg(alle('burg')[0], 12, 12);
+    // Mauerringe laufen in den Gassen zwischen den Bauplätzen
+    const kreis = r => { const [a, e] = [[11, 15], [8, 18], [5, 21], [2, 24]][r], f = []; for (let i = 0; i <= (e - a) / 2; i++) for (const [x, y] of [[a + i, a], [e - i, a], [a + i, e], [e - i, e], [a, a + i], [a, e - i], [e, a + i], [e, e - i]]) if (!f.some(q => q[0] === x && q[1] === y)) f.push([x, y]); return f; };
+    const mauern = alle('mauer'), m = mauern.length, wahl = m >= 192 ? [1, 2, 3] : m >= 168 ? [2, 3, 0] : m >= 144 ? [1, 3, 0] : m >= 120 ? [1, 2, 0] : m >= 104 ? [1, 2] : m >= 80 ? [2, 0] : m >= 56 && m < 64 ? [1, 0] : m >= 64 ? [2] : m >= 40 ? [1] : [0], plan = [];
+    for (const r of wahl) plan.push(...kreis(r)); for (const r of [0, 1, 2, 3]) if (!wahl.includes(r)) plan.push(...kreis(r)); const mz = plan.slice(0, m); for (const [x, y] of mz) occ.add(key(x, y));
+    // Bauplätze ringweise, immer gegenüberliegend gefüllt
+    const plaetze = []; for (const x of S2) for (const y of S2) if (x !== 12 || y !== 12) { const ring = Math.max(S2.indexOf(x) + 1 >> 1, S2.indexOf(y) + 1 >> 1), w = Math.atan2(y + 1 - 13.5, x + 1 - 13.5); plaetze.push({ x, y, ring, w }); }
+    const folge = []; for (let r = 1; r < 5; r++) { const l = plaetze.filter(p => p.ring === r).sort((a, b) => a.w - b.w), n = l.length, off = []; let bits = Math.log2(n) | 0; for (let i = 0; i < n * 2; i++) { let v = 0, b = 1 << bits; for (let k = 0; k <= bits; k++) if (i >> k & 1) v += b >> k; const q = Math.floor(v / (2 << bits) * n); if (!off.includes(q)) off.push(q); } for (let i = 0; i < n; i++) if (!off.includes(i)) off.push(i); for (const i of off) folge.push(l[i]); }
+    const setz = b => { const s = D.geb[b.t].s; if (s === 2) for (const p of folge) if (frei(p.x, p.y, 2)) return leg(b, p.x, p.y); let best = null, bd = 1e9; for (let y = 0; y <= N - s; y++) for (let x = 0; x <= N - s; x++) if (frei(x, y, s)) { const d = Math.hypot(x + s / 2 - 13.5, y + s / 2 - 13.5) + (s === 3 && frei(x - 1, y - 1, 5) ? -2 : 0); if (d < bd) { bd = d; best = [x, y]; } } if (best) leg(b, best[0], best[1]); };
+    const tuerme = ['moerser', 'blitz', 'magie', 'bogen', 'frost', 'kanone'].map(alle), reihe = []; for (const l of tuerme) reihe.push(...l);
+    for (const t of ['lager', 'kessel', 'schmiede', 'kaserne', 'mine', 'saege']) reihe.push(...alle(t));
+    for (const b of reihe) setz(b); for (const b of alle('camp')) setz(b);
+    // Deko: außerhalb bleibt sie stehen, in der Mitte rückt sie an freie Plätze
+    let a0 = 99, a1 = -1; for (const [b, [x, y]] of neuB) { a0 = Math.min(a0, x, y); a1 = Math.max(a1, x + D.geb[b.t].s - 1, y + D.geb[b.t].s - 1); } const drin = (x, y) => x >= a0 - 1 && y >= a0 - 1 && x <= a1 + 1 && y <= a1 + 1, dek = geb.filter(b => D.geb[b.t].deko), rest = [];
+    for (const b of dek) if (b.t !== 'weg' && !drin(b.x, b.y) && frei(b.x, b.y, D.geb[b.t].s)) leg(b, b.x, b.y); else rest.push(b);
+    for (const b of rest.filter(b => D.geb[b.t].s > 1)) setz(b);
+    const gassen = [], aussen = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!occ.has(key(x, y))) { const d = Math.max(Math.abs(x - 13), Math.abs(y - 13)); (drin(x, y) ? gassen : aussen).push([x, y, d + Math.abs(Math.min(Math.abs(x - 13), Math.abs(y - 13))) * .02]); }
+    gassen.sort((a, b) => a[2] - b[2]); const r = zufall(5); aussen.forEach(q => q[2] += r() * 5); aussen.sort((a, b) => a[2] - b[2]);
+    const nimm = (l, b) => { while (l.length) { const [x, y] = l.shift(); if (frei(x, y, 1)) { leg(b, x, y); return true; } } return false; };
+    for (const b of rest.filter(b => b.t === 'weg')) nimm(gassen, b) || nimm(aussen, b);
+    for (const b of rest.filter(b => D.geb[b.t].s === 1 && b.t !== 'weg')) { const zuerst = b.t === 'baum' || b.t === 'tanne' ? [aussen, gassen] : [gassen, aussen]; nimm(zuerst[0], b) || nimm(zuerst[1], b); }
+    mauern.forEach((b, i) => { if (mz[i]) neuB.set(b, mz[i]); });
+    if (neuB.size !== geb.length) return null; return neuB;
+  }
+
+  // Überfall ohne Bild durchrechnen (während du nicht da warst)
+  function rechne(geb, n, seed) { const K = new Kampf({ geb, wellen: ueberfall(n, seed).wellen }); let i = 0; while (!K.ende && i++ < 13000) { K.step(1 / 30); K.ev.length = 0; } return K.ende === 'gewonnen'; }
 
   // ---------- Tower Defense ----------
   const TDG = { // Gegner: Leben, Tempo, Münzen
@@ -280,5 +314,5 @@
     }
     get sterne() { return this.ende !== 'gewonnen' ? 0 : this.leben >= 18 ? 3 : this.leben >= 10 ? 2 : 1; }
   }
-  Object.assign(g, { Kampf, TD, insel, beute, ueberfall, zufall, KM: M, rectDist });
+  Object.assign(g, { Kampf, TD, insel, beute, ueberfall, ordne, rechne, zufall, KM: M, rectDist });
 })(globalThis);
