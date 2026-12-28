@@ -97,5 +97,19 @@
   D.tdKosten = { bogen: 50, kanone: 65, frost: 70, moerser: 100, magie: 110, blitz: 160 };
   D.tdFrei = { bogen: 1, kanone: 1, frost: 2, moerser: 3, magie: 4, blitz: 6 };   // Burgstufe
   D.TDWELLEN = 12;
+  // Endgegner: je Inselwelt einer, immer auf der achten Insel. abk = Sekunden zwischen den Fähigkeiten
+  D.boss = [
+    { n: 'Borka', t: 'Waldtroll', hp: 1050, dmg: 28, v: 1.5, r: 1.5, cd: 1.7, abk: 7, art: 'stampf', d: 'Stampft auf den Boden und betäubt alle, die nah bei ihm stehen.', tipp: 'Verteile deine Truppen und lass Bogenschützinnen auf Abstand schießen.' },
+    { n: 'Kürbold', t: 'Kürbiskönig', hp: 1350, dmg: 30, v: 1.4, r: 1.6, cd: 1.6, abk: 6, art: 'kuerbis', d: 'Schleudert explodierende Kürbisse auf deine Truppen, auch weit weg.', tipp: 'Schick zuerst Golems vor. Die halten die Kürbisse aus.' },
+    { n: 'Sirrak', t: 'Sandwurm', hp: 1400, dmg: 32, v: 1.1, r: 1.8, cd: 1.7, abk: 8, art: 'sand', d: 'Gräbt sich ein und bricht mitten unter der größten Gruppe hervor.', tipp: 'Setz deine Truppen an mehreren Stellen ab statt auf einem Haufen.' },
+    { n: 'Frostur', t: 'Eisriese', hp: 1500, dmg: 34, v: 1.3, r: 1.7, cd: 1.9, abk: 8, art: 'eis', d: 'Friert mit seinem Atem alle Truppen in der Nähe ein.', tipp: 'Heb dir Truppen für die zweite Welle auf und nutze Heilregen.' },
+    { n: 'Ignaros', t: 'Vulkandrache', hp: 1800, dmg: 36, v: 1.8, r: 2.2, cd: 1.7, abk: 7, art: 'feuer', luft: 1, d: 'Fliegt und setzt den Boden unter deinen Truppen in Brand.', tipp: 'Eiszeit hält ihn in der Luft fest. Dann schlag mit allem zu.' }
+  ];
+  D.bossHp = (w, st) => Math.round(D.boss[w].hp * Math.pow(1.24, st - 1)); D.bossDmg = (w, st) => D.boss[w].dmg * Math.pow(1.2, st - 1);
+  // Ausrüstung für Runa: Welt × Platz (0 Waffe, 1 Rüstung, 2 Talisman), Stufe 1–10
+  D.ITMAX = 10; D.PLATZ = ['Waffe', 'Rüstung', 'Talisman'];
+  D.item = [['Wurzelhammer', 'Rindenpanzer', 'Kleeblatt'], ['Erntesichel', 'Kürbisharnisch', 'Irrlicht'], ['Sandsäbel', 'Skarabäuspanzer', 'Stundenglas'], ['Frostaxt', 'Gletscherplatte', 'Eiskristall'], ['Glutschwert', 'Drachenschuppen', 'Lavaherz']];
+  D.itemWert = (w, p, l) => p < 2 ? [15, 25, 35, 45, 60][w] + (l - 1) * [3, 4, 5, 6, 8][w] : [1 + l * .2, 20 + l * 3, 100 + l * 20, 25 + l * 2, 40 + l * 6][w];
+  D.itemText = (w, p, l) => { const v = String(Math.round(D.itemWert(w, p, l) * 10) / 10).replace('.', ','); return p === 0 ? `+${v} % Schaden` : p === 1 ? `+${v} % Leben` : [`Heilt sich um ${v} % pro Sekunde`, `Läuft ${v} % schneller`, `+${v} % Schaden an Mauern`, `Türme in ihrer Nähe schießen ${v} % langsamer`, `Trifft im Umkreis, dort +${v} % Schaden`][w]; };
   g.D = D;
 })(globalThis);

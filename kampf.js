@@ -7,7 +7,7 @@
   // ---------- Insel-Kampf ----------
   class Kampf {
     // geb: [{t,l,x,y}], beute {g,h}, wellen (nur Überfall): [[{t,l,x,y,dt}]]
-    constructor({ geb, beute, wellen, zeit = 180 }) {
+    constructor({ geb, beute, wellen, zeit = 180, boss = null }) {
       this.t = 0; this.zeit = zeit; this.ev = []; this.u = []; this.schuss = []; this.zonen = []; this.id = 1;
       this.wellen = wellen || null; this.welle = -1; this.naechste = 2; this.q = [];
       this.beute = beute || { g: 0, h: 0 }; this.geholt = { g: 0, h: 0 };
@@ -17,6 +17,8 @@
       });
       this.occ = new Int16Array(F * F);
       for (const b of this.b) this.setOcc(b, b.i + 1);
+      this.feuer = []; this.boss = null;
+      if (boss) { const bu = this.b.find(b => b.t === 'burg'), w = D.boss[boss.w], hp = D.bossHp(boss.w, boss.st), s = 1.4, x = bu.cx + 2.4, y = bu.cy + 2.4; this.boss = { i: -1, t: 'boss', w: boss.w, d: w, l: 1, s, x: x - s / 2, y: y - s / 2, cx: x, cy: y, hx: x, hy: y, hp, max: hp, dmg: D.bossDmg(boss.w, boss.st), cd: 1, fk: 4, def: true, ziel: null, eis: 0, dir: .78, luft: !!w.luft }; this.b.push(this.boss); }
       this.zaehl = this.b.filter(b => b.t !== 'mauer'); this.kaputt = 0; this.sterne = 0; this.burgWeg = false;
       const gw = { burg: 3, lager: 3, mine: 1 }, hw = { burg: 3, lager: 3, saege: 1 };
       let gs = 0, hs = 0; for (const b of this.b) { gs += gw[b.t] || 0; hs += hw[b.t] || 0; }
@@ -35,13 +37,15 @@
       const u = { id: this.id++, t, l, d, x, y, ox: (Math.random() - .5) * .55, oy: (Math.random() - .5) * .55, hp, max: hp, dmg: d.dmg * Math.pow(D.W.tdmg, l - 1), heil: (d.heil || 0) * Math.pow(D.W.tdmg, l - 1), cd: .3, luft: !!d.luft, ziel: null, weg: null, wi: 0, slow: 0, eis: 0, dir: 0, geht: false, warte: 0 };
       this.u.push(u); this.ev.push({ e: 'neu', u }); return u;
     }
+    // Runas Ausrüstung: aus = [[Welt, Stufe] | null, …] für Waffe, Rüstung, Talisman
+    ruesteAus(u, aus) { const [a, r, t] = aus || []; if (a) u.dmg *= 1 + D.itemWert(a[0], 0, a[1]) / 100; if (r) { const f = 1 + D.itemWert(r[0], 1, r[1]) / 100; u.hp *= f; u.max *= f; } if (t) { const v = D.itemWert(t[0], 2, t[1]) / 100; if (t[0] === 0) u.regen = v; else if (t[0] === 1) u.tf = 1 + v; else if (t[0] === 2) u.mb = 1 + v; else if (t[0] === 3) { u.kalt = 1 - v; this.kalt = u; } else u.glut = 1 + v; } }
     waehleZiel(u) {
       let best = null, bd = 1e9; const pref = u.d.ziel;
       const pr = b => pref === 'def' ? b.def : pref === 'res' ? !!b.res : pref === 'mauer' ? b.t === 'mauer' : false;
       if (pref) for (const b of this.b) if (b.hp > 0 && pr(b)) { const d = rectDist(u.x, u.y, b); if (d < bd) { bd = d; best = b; } }
       if (!best) for (const b of this.b) if (b.hp > 0 && b.t !== 'mauer') { const d = rectDist(u.x, u.y, b) + (b.t === 'burg' ? -.5 : 0); if (d < bd) { bd = d; best = b; } }
       u.ziel = best; u.weg = null; u.wi = 0; u.block = null;
-      if (best && !u.luft) u.weg = this.pfad(u, best);
+      if (best && !u.luft && best !== this.boss) u.weg = this.pfad(u, best);
     }
     pfad(u, ziel) {
       const occ = this.occ, cl = v => Math.max(0, Math.min(F - 1, v | 0));
@@ -69,7 +73,7 @@
     schadenB(b, dmg) {
       if (b.hp <= 0) return; b.hp -= dmg; b.getroffen = this.t;
       if (b.hp <= 0) {
-        b.hp = 0; this.setOcc(b, 0); this.ev.push({ e: 'bweg', b });
+        b.hp = 0; if (b.t !== 'boss') this.setOcc(b, 0); this.ev.push({ e: 'bweg', b });
         if (b.t !== 'mauer') {
           this.kaputt++; const g = Math.round(this.beute.g * b.lg), h = Math.round(this.beute.h * b.lh);
           if (g || h) { this.geholt.g += g; this.geholt.h += h; this.ev.push({ e: 'beute', b, g, h }); }
@@ -108,13 +112,33 @@
         else for (const u of this.u) if (u.hp > 0 && Math.hypot(u.x - z.x, u.y - z.y) < z.r) u.hp = Math.min(u.max, u.hp + z.pro * dt);
       }
       for (const u of this.u) if (u.hp > 0) this.einheit(u, dt);
-      for (const b of this.b) if (b.def && b.hp > 0) this.verteidige(b, dt);
+      for (const b of this.b) if (b.def && b.hp > 0) b.t === 'boss' ? this.bossZug(b, dt) : this.verteidige(b, dt);
+      for (let i = this.feuer.length - 1; i >= 0; i--) { const f = this.feuer[i]; if (f.bis < t) { this.feuer.splice(i, 1); continue; } for (const u of this.u) if (u.hp > 0 && !u.luft && Math.hypot(u.x - f.x, u.y - f.y) < f.r) this.schadenU(u, f.dmg * dt); }
       for (let i = this.schuss.length - 1; i >= 0; i--) {
         const s = this.schuss[i]; if (s.zu && s.zu.hp > 0) { s.tx = s.zu.x; s.ty = s.zu.y; }
         if (t - s.t0 >= s.T) { this.schuss.splice(i, 1); this.treffer(s); }
       }
       if (this.u.length > 40 && !(this.tick = (this.tick | 0) + 1 & 127)) this.u = this.u.filter(u => u.hp > 0);
       this.pruefeEnde();
+    }
+    // Endgegner: bewacht die Burg, geht auf Truppen los und setzt regelmäßig seine Fähigkeit ein
+    bossZug(b, dt) {
+      const t = this.t, w = b.d; b.cd -= dt; b.geht = false; if (b.eis > t) return; b.fk -= dt; const weit = (u, r) => Math.hypot(u.x - b.cx, u.y - b.cy) < r, leb = this.u.filter(u => u.hp > 0), nah = leb.filter(u => Math.hypot(u.x - b.hx, u.y - b.hy) < 9.5);
+      const an = (x, y) => { b.cx = x; b.cy = y; b.x = x - b.s / 2; b.y = y - b.s / 2; }, treff = (x, y, r, dmg, eis) => { for (const u of leb) if (Math.hypot(u.x - x, u.y - y) < r) { this.schadenU(u, dmg); if (eis) u.eis = Math.max(u.eis, t + eis); } };
+      if (b.fk <= 0 && nah.length) {
+        let ok = 1; const e = { e: 'bossk', b, art: w.art, x: b.cx, y: b.cy, r: 2.7 };
+        if (w.art === 'stampf') { if (nah.some(u => weit(u, 2.7))) treff(b.cx, b.cy, 2.7, b.dmg * .8, 1.4); else ok = 0; }
+        else if (w.art === 'eis') { if (nah.some(u => weit(u, 3.4))) { e.r = 3.6; treff(b.cx, b.cy, 3.6, b.dmg * .5, 2.4); } else ok = 0; }
+        else if (w.art === 'kuerbis') for (let i = 0; i < 3; i++) { const u = nah[Math.floor(Math.random() * nah.length)]; this.schiesse({ x: b.cx, y: b.cy, h0: 2.2, tx: u.x + (Math.random() - .5) * 1.2, ty: u.y + (Math.random() - .5) * 1.2, v: 5.5, zu: null, dmg: b.dmg * .75, sp: 1.4, luft: 1, boden: 1, bogen: 1, art: 'kuerbis' }); }
+        else { let best = nah[0], bn = -1; for (const u of nah) { const n = nah.filter(o => Math.hypot(o.x - u.x, o.y - u.y) < 2.2).length; if (n > bn) { bn = n; best = u; } }
+          if (w.art === 'sand') { e.vx = b.cx; e.vy = b.cy; e.x = best.x; e.y = best.y; e.r = 2.2; an(best.x, best.y); treff(b.cx, b.cy, 2.2, b.dmg * 1.1, .8); b.cd = 1; }
+          else { e.pl = []; for (let i = 0; i < 3; i++) { const u = i ? nah[Math.floor(Math.random() * nah.length)] : best, f = { x: u.x, y: u.y, r: 1.5, bis: t + 4, dmg: b.dmg * .45 }; this.feuer.push(f); e.pl.push([f.x, f.y]); } } }
+        if (ok) { b.fk = w.abk; b.faehig = t; this.ev.push(e); for (const u of nah) if (weit(u, 4) && !u.d.opfer && !u.d.heil) { u.ziel = b; u.weg = null; } return; } b.fk = .5;
+      }
+      let z = null, bd = 1e9; for (const u of nah) { const d = Math.hypot(u.x - b.cx, u.y - b.cy); if (d < bd) { bd = d; z = u; } }
+      const lauf = (x, y) => { const dx = x - b.cx, dy = y - b.cy, d = Math.hypot(dx, dy); if (d < .1) return; const q = Math.min(1, w.v * dt / d); an(b.cx + dx * q, b.cy + dy * q); b.dir = Math.atan2(dx, dy); b.geht = true; };
+      if (!z) return lauf(b.hx, b.hy); if (bd > w.r) return lauf(z.x, z.y); b.dir = Math.atan2(z.x - b.cx, z.y - b.cy); if (b.cd > 0) return; b.cd = w.cd; b.schlag = t; this.ev.push({ e: 'bossh', b, x: z.x, y: z.y });
+      for (const u of leb) { const d = Math.hypot(u.x - z.x, u.y - z.y); if (u === z || d < 1.1) { this.schadenU(u, b.dmg * (u === z ? 1 : .5)); if (!u.d.opfer && !u.d.heil) { u.ziel = b; u.weg = null; } } }
     }
     treffer(s) {
       if (s.aufB) {
@@ -129,12 +153,12 @@
     }
     einheit(u, dt) {
       const t = this.t; u.cd -= dt; u.geht = false; if (u.eis > t) return;
-      const sp = u.d.v * (u.slow > t ? .5 : 1) * dt;
+      const sp = u.d.v * (u.tf || 1) * (u.slow > t ? .5 : 1) * dt; if (u.regen) u.hp = Math.min(u.max, u.hp + u.max * u.regen * dt); const bo = this.boss; if (bo && bo.hp > 0 && u.ziel !== bo && !u.d.opfer && !u.d.heil && rectDist(u.x, u.y, bo) < u.d.r + 1) { u.ziel = bo; u.weg = null; }
       if (u.d.heil) return this.heile(u, sp);
       if (!u.ziel || u.ziel.hp <= 0) { if (u.warte > 0) { u.warte -= dt; return; } this.waehleZiel(u); if (!u.ziel) return; }
       const z = u.ziel, dz = rectDist(u.x, u.y, z);
       if (dz <= u.d.r) return this.schlage(u, z);
-      if (u.luft || !u.weg || u.wi >= u.weg.length) { // Luftlinie
+      if (u.luft || z === bo || !u.weg || u.wi >= u.weg.length) { // Luftlinie
         const dx = z.cx - u.x, dy = z.cy - u.y, d = Math.hypot(dx, dy) || 1; u.x += dx / d * sp; u.y += dy / d * sp; u.dir = Math.atan2(dx, dy); u.geht = true; return;
       }
       const c = u.weg[u.wi], o = this.occ[c];
@@ -150,14 +174,14 @@
     }
     schlage(u, b) {
       u.dir = Math.atan2(b.cx - u.x, b.cy - u.y); if (u.cd > 0) return; u.cd = u.d.cd * (u.slow > this.t ? 1.5 : 1); u.schlag = this.t;
-      let dmg = u.dmg; if (u.t === 'dieb' && b.res) dmg *= 3;
+      let dmg = u.dmg; if (u.t === 'dieb' && b.res) dmg *= 3; if (u.mb && b.t === 'mauer') dmg *= u.mb;
       const px = Math.max(b.x + .2, Math.min(b.x + b.s - .2, u.x)), py = Math.max(b.y + .2, Math.min(b.y + b.s - .2, u.y));
       if (u.d.opfer) { this.ev.push({ e: 'treffer', x: px, y: py, art: 'bombe', r: u.d.sp, hoch: 0 }); for (const w of this.b) if (w.hp > 0 && rectDist(px, py, w) < u.d.sp) this.schadenB(w, dmg * (w.t === 'mauer' ? 14 : 1)); this.schadenU(u, 1e9); return; }
       if (u.d.r > 1.5 || u.t === 'ballon') this.schiesse({ x: u.x, y: u.y, h0: u.luft ? 2.4 : .7, tx: px, ty: py, v: u.t === 'ballon' ? 1.5 : u.t === 'schuetze' ? 13 : 9, aufB: b, dmg, sp: u.d.sp, art: u.t === 'schuetze' ? 'pfeil' : u.t === 'ballon' ? 'kugel' : 'feuer' });
-      else { this.ev.push({ e: 'hieb', x: px, y: py, u }); if (u.d.sp) { for (const w of this.b) if (w.hp > 0 && rectDist(px, py, w) < u.d.sp) this.schadenB(w, dmg * (w === b ? 1 : .5)); } else this.schadenB(b, dmg); }
+      else { this.ev.push({ e: 'hieb', x: px, y: py, u }); if (u.d.sp) { for (const w of this.b) if (w.hp > 0 && rectDist(px, py, w) < u.d.sp * (u.glut ? 1.7 : 1)) this.schadenB(w, dmg * (w === b ? 1 : .5 * (u.glut || 1))); } else this.schadenB(b, dmg); }
     }
     verteidige(b, dt) {
-      b.cd -= dt; if (b.eis > this.t) return; const w = D.turm[b.t];
+      b.cd -= this.kalt && this.kalt.hp > 0 && Math.hypot(this.kalt.x - b.cx, this.kalt.y - b.cy) < 5 ? dt * this.kalt.kalt : dt; if (b.eis > this.t) return; const w = D.turm[b.t];
       const gut = u => { if (!u || u.hp <= 0 || !(u.luft ? w.luft : w.boden)) return false; const d = Math.hypot(u.x - b.cx, u.y - b.cy); return d <= w.r + .3 && d >= (w.rmin || 0); };
       if (!gut(b.ziel)) { b.ziel = null; let bd = 1e9; for (const u of this.u) if (gut(u)) { const d = Math.hypot(u.x - b.cx, u.y - b.cy); if (d < bd) { bd = d; b.ziel = u; } } }
       if (!b.ziel) return; b.dir = Math.atan2(b.ziel.x - b.cx, b.ziel.y - b.cy); if (b.cd > 0) return; b.cd = w.cd; b.schlag = this.t;
