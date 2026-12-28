@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Wolkenburg</title>
+<meta name="claude:search" content="Wolkenburg is a German-language 3D village building game on a floating island. Players build and upgrade a castle, mines, walls and towers without waiting times, raid computer islands with troops, defend their own village against waves and play tower defense maps. Colorful low-poly look, single player, no in-app purchases. Similar genre: base builder, strategy, tower defense.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wolkenburg"><meta name="theme-color" content="#4fb6dc">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="robots" content="noindex">
+<style>@font-face{font-family:Grandstander;font-weight:600;font-display:swap;src:url(fonts/grandstander-latin-600-normal.woff2) format('woff2')}@font-face{font-family:Grandstander;font-weight:800;font-display:swap;src:url(fonts/grandstander-latin-800-normal.woff2) format('woff2')}@font-face{font-family:Nunito;font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format('woff2')}@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format('woff2')}</style>
+<style>
+:root{color-scheme:light;--ink:#12323b;--tief:#17424e;--hell:#fff;--feld:#e3f3f6;--linie:#c4e0e6;--gelb:#ffc531;--gelb2:#d99400;--rot:#f0553a;--rot2:#b5321c;--gruen:#3fae5a;--gruen2:#27803d;--t:max(8px,env(safe-area-inset-top,0px));--u:max(10px,env(safe-area-inset-bottom,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#4fb6dc;color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+h1,h2,h3,b.z,button{font-family:Grandstander,Nunito,system-ui,sans-serif}
+#himmel,#gl,#ov{position:fixed;inset:0;width:100%;height:100%}#ov{touch-action:none}
+button{font-weight:800;font-size:16px;line-height:1.1;color:var(--ink);border:0;border-radius:14px;padding:12px 14px;min-height:44px;background:var(--gelb);box-shadow:0 4px 0 var(--gelb2);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gelb2)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.rot{background:var(--rot);color:#fff;box-shadow:0 4px 0 var(--rot2)}button.gruen{background:var(--gruen);color:#fff;box-shadow:0 4px 0 var(--gruen2)}button.still{background:var(--feld);box-shadow:0 4px 0 var(--linie)}
+button:disabled{background:#cfd9dc;color:#5f747b;box-shadow:0 4px 0 #aebcc0}
+.hud{position:fixed;left:0;right:0;pointer-events:none;padding-inline:max(10px,env(safe-area-inset-left,0px))}.hud>*{pointer-events:auto}
+.weg{display:none!important}
+svg.i{width:1.25em;height:1.25em;vertical-align:-.28em;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="himmel"></div><canvas id="gl"></canvas><canvas id="ov"></canvas>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="g" viewBox="0 0 24 24"><circle cx="12" cy="13" r="9.5" fill="#c67f00"/><circle cx="12" cy="11.5" r="9.5" fill="#ffc531"/><circle cx="12" cy="11.5" r="6.6" fill="#ffdf70"/><path d="M8.5 14.5v-5l2 1.6L12 8l1.5 3.1 2-1.6v5z" fill="#c67f00"/></symbol>
+<symbol id="h" viewBox="0 0 24 24"><g transform="rotate(-18 12 12)"><rect x="3" y="12" width="18" height="7" rx="3.5" fill="#8a4f2a"/><rect x="2" y="5" width="18" height="7.4" rx="3.7" fill="#b06f3c"/><ellipse cx="18.6" cy="8.7" rx="2.6" ry="3.5" fill="#f1c88f"/><ellipse cx="18.6" cy="8.7" rx="1.2" ry="1.8" fill="#c98f56"/></g></symbol>
+<symbol id="s" viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.4l-6.4 3.7 1.6-7.1L1.8 9.2 9 8.4z" fill="currentColor"/></symbol>
+<symbol id="c" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7.5-10 13z" fill="#f0553a"/></symbol>
+<symbol id="p" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4" fill="currentColor"/><path d="M1 20c0-5 3-7 7-7s7 2 7 7z" fill="currentColor"/><circle cx="17" cy="9" r="3" fill="currentColor"/><path d="M16.5 13.5c4 0 6 2 6 6h-5.5c0-2.5-.8-4.5-2.200-5.800z" fill="currentColor"/></symbol>
+<symbol id="set" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.5" fill="none"/></symbol>
+<symbol id="u" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 6v6l4 2.5" stroke="#17424e" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="zblitz" viewBox="0 0 24 24"><path d="M14 1L4 14h6l-2 9 11-14h-7z" fill="#ffd23f" stroke="#c67f00" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="zheil" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#4fd66e" stroke="#27803d" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+<symbol id="zfrost" viewBox="0 0 24 24"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" stroke="#3aa9e8" stroke-width="2.3" fill="none" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<style>
+#oben{top:0;padding-top:var(--t);display:flex;gap:8px;align-items:flex-start}
+.chip{flex:1;max-width:190px;height:40px;position:relative;background:var(--tief);color:#fff;border-radius:13px;padding:0 10px 0 38px;display:flex;align-items:center;overflow:hidden;font:800 17px Grandstander,sans-serif;border:0;box-shadow:none;text-align:left}
+.chip svg{position:absolute;left:7px;top:8px;width:25px;height:25px}.chip i{position:absolute;left:0;bottom:0;height:5px;background:var(--gelb)}.chip.holz i{background:#e59a5b}.chip.voll span{color:#ffb3a3}
+.rund{width:40px;height:40px;min-height:40px;padding:0;border-radius:13px;background:var(--tief);color:#fff;box-shadow:none;display:grid;place-items:center;flex:none}
+#quest{margin:8px auto 0;display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:7px 8px 7px 12px;font-size:15px;line-height:1.25;max-width:440px;width:100%;box-shadow:0 4px 0 #0b2f3a33;color:var(--ink);text-align:left}
+#quest div{flex:1}#quest small{display:block;color:#4a6a73;font-size:13px}#quest button{padding:8px 12px;min-height:38px}
+#unten{bottom:0;padding-bottom:var(--u);display:flex;gap:8px;justify-content:center;align-items:flex-end}
+#unten button{flex:1;max-width:120px;padding:4px 4px 8px;font-size:15px;position:relative;background:#fff;box-shadow:0 5px 0 var(--linie)}#unten button.rot{background:var(--rot);box-shadow:0 5px 0 var(--rot2);flex:1.25}#unten img{display:block;width:54px;height:50px;object-fit:contain;margin:-14px auto 0}#unten button.rot img{width:64px;height:60px;margin-top:-20px}
+.punkt{position:absolute;right:-3px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:var(--rot);color:#fff;font-size:14px;display:grid;place-items:center;padding:2px 5px 0}
+</style>
+<div class="hud" id="oben-w"><div id="oben" class="hud" style="position:static;padding-inline:0">
+<div class="chip" id="cg"><i></i><svg><use href="#g"/></svg><span>0</span></div><div class="chip holz" id="ch"><i></i><svg><use href="#h"/></svg><span>0</span></div><div style="flex:1"></div><button class="rund" data-a="menue" aria-label="Menü"><svg class="i"><use href="#set"/></svg></button></div>
+<div id="quest"></div></div>
+<div class="hud" id="unten"><button data-a="bauen"><img alt="" data-ic="saege3">Bauen<span class="punkt weg" id="pb"></span></button><button data-a="armee"><img alt="" data-ic="schwert">Armee</button><button data-a="abwehr"><img alt="" data-ic="kanone5">Abwehr</button><button class="rot" data-a="angriff"><img alt="" data-ic="ballon">Angriff</button></div>
+
+<style>
+#wahl{bottom:0;padding-bottom:var(--u)}#wahl .k{background:#fff;border-radius:20px;padding:12px 14px 14px;max-width:560px;margin:auto;box-shadow:0 6px 0 #0b2f3a33}
+#wahl .o{display:flex;gap:12px;align-items:center}#wahl .o img{width:66px;height:66px;object-fit:contain;flex:none}#wahl h3{margin:0;font-size:20px;line-height:1.1}#wahl p{margin:3px 0 0;font-size:14px;line-height:1.3;color:#38565f}#wahl .o>div{flex:1}
+.zk{width:36px;height:36px;min-height:36px;padding:0;border-radius:12px;background:var(--feld);box-shadow:none;align-self:flex-start;flex:none}
+.reihe{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.reihe button{flex:1 1 130px}.preis{vertical-align:middle;display:inline-flex;gap:3px;align-items:center;white-space:nowrap}.fehlt{color:#a3200b}.rot .fehlt,.gruen .fehlt{color:#ffe0d8}
+#sheet{position:fixed;inset:0;background:#0b2f3a88;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#sheet .bl{background:var(--hell);width:100%;max-width:640px;max-height:84%;border-radius:24px 24px 0 0;display:flex;flex-direction:column;animation:hoch .22s ease-out}@keyframes hoch{from{transform:translateY(60px);opacity:.4}}
+#sheet header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}#sheet h2{margin:0;flex:1;font-size:25px;line-height:1.05}
+#sheet .in{overflow-y:auto;padding:4px 16px calc(16px + var(--u));-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.tabs{flex:none;display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto}.tabs button{flex:1;background:var(--feld);box-shadow:none;font-size:15px;padding:10px;white-space:nowrap}.tabs button.an{background:var(--tief);color:#fff}
+.gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.karte{background:var(--feld);border-radius:18px;padding:8px 10px 10px;text-align:center;display:flex;flex-direction:column;gap:3px;color:var(--ink);box-shadow:none;font-family:Nunito,sans-serif;font-weight:600;font-size:14px;line-height:1.25}
+.karte img{height:78px;object-fit:contain;width:100%}.karte b{font:800 17px/1.1 Grandstander,sans-serif}.karte .preis{justify-content:center;font:800 16px Grandstander,sans-serif;margin-top:auto}.karte.zu{opacity:.62}.karte small{font-size:13px;color:#38565f}
+.zeile{display:flex;gap:10px;align-items:center;background:var(--feld);border-radius:18px;padding:8px 10px;margin-bottom:8px}.zeile img{width:58px;height:58px;object-fit:contain;flex:none}.zeile>div{flex:1}.zeile b{font:800 17px/1.1 Grandstander,sans-serif}.zeile small{display:block;font-size:13px;line-height:1.3;color:#38565f}.zeile button{padding:10px 12px}.zahl{font:800 20px Grandstander,sans-serif;min-width:34px;text-align:center;flex:none}
+.balken{height:12px;border-radius:6px;background:var(--linie);overflow:hidden;margin:4px 0 12px}.balken i{display:block;height:100%;background:var(--gruen)}
+.inseln{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.inseln button{padding:10px 4px 8px;background:#a9dd7c;box-shadow:0 4px 0 #6ea64a;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:86px}.inseln small{font:600 13px/1.1 Nunito,sans-serif;overflow-wrap:anywhere}
+.inseln .herbst{background:#f2bd5c;box-shadow:0 4px 0 #b9832a}.inseln .wueste{background:#f6dc9b;box-shadow:0 4px 0 #c9a354}.inseln .schnee{background:#dcebf4;box-shadow:0 4px 0 #a4bfd0}.inseln .vulkan{background:#e98a6b;box-shadow:0 4px 0 #a34a35}.inseln button:disabled{background:#d6dfe2;box-shadow:0 4px 0 #b6c3c7}
+.st{display:inline-flex;gap:1px;color:#ffffff}.st svg{width:18px;height:18px;stroke:#0b2f3a55;stroke-width:1}.st .an{color:#ff9d00}
+#dialog{position:fixed;inset:0;background:#0b2f3a99;display:grid;place-items:center;z-index:8;padding:16px}#dialog .bl{background:#fff;border-radius:26px;padding:20px 18px 18px;width:100%;max-width:400px;text-align:center;max-height:92%;overflow:auto;animation:hoch .25s ease-out}#dialog h2{margin:0 0 6px;font-size:32px;line-height:1.05}#dialog p{margin:6px 0;font-size:16px}#dialog .st svg{width:58px;height:58px}#dialog .st{color:#cfdde1;margin:4px 0}#dialog .st svg:nth-child(2){margin-top:-10px}#dialog .st .an{animation:plopp .4s backwards}#dialog .st .an:nth-child(2){animation-delay:.25s}#dialog .st .an:nth-child(3){animation-delay:.5s}@keyframes plopp{from{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.25)}}
+.lohn{display:flex;gap:18px;justify-content:center;font:800 24px Grandstander,sans-serif;margin:8px 0}
+</style>
+<div class="hud weg" id="wahl"><div class="k"></div></div>
+
+<style>
+#kopf{top:0;padding-top:var(--t)}#kopf .z1{display:flex;gap:8px;align-items:center;justify-content:space-between}.pille{background:var(--tief);color:#fff;border-radius:13px;height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;font:800 17px Grandstander,sans-serif;white-space:nowrap}.pille .st svg{width:22px;height:22px}.pille .st{color:#ffffff40}
+#kopf .z2{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.pille.kl{height:32px;font-size:15px;padding:0 9px;border-radius:11px}
+#leiste{bottom:0;padding-bottom:var(--u)}#leiste .r{display:flex;gap:7px;overflow-x:auto;padding:14px 2px 6px;touch-action:pan-x;scrollbar-width:none}#leiste .r::-webkit-scrollbar{display:none}#leiste .r::before,#leiste .r::after{content:"";margin:auto}
+.tk{flex:none;width:68px;height:80px;padding:0 0 4px;background:#fff;box-shadow:0 4px 0 var(--linie);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:16px;border-radius:15px}.tk img{width:60px;height:56px;object-fit:contain}.tk svg.g{width:44px;height:44px;margin-bottom:6px}.tk.an{background:var(--gelb);box-shadow:0 4px 0 var(--gelb2);transform:translateY(-8px)}.tk.zu img{opacity:.45}.tk em{position:absolute;left:5px;top:4px;font:800 13px Grandstander,sans-serif;background:var(--tief);color:#fff;border-radius:7px;padding:2px 5px 0}
+#leiste .kn .still{background:#fff}#leiste .zeile img{width:46px;height:52px}#leiste .zeile{gap:7px}#leiste .zeile b{font-size:16px}#leiste .kn{display:flex;gap:8px;justify-content:center;margin-bottom:2px}
+#toast{position:fixed;left:50%;top:calc(var(--t) + 118px);transform:translateX(-50%);background:var(--tief);color:#fff;border-radius:14px;padding:10px 16px;z-index:9;max-width:88%;text-align:center;font-size:15px;transition:opacity .25s;pointer-events:none}
+#laden{position:fixed;inset:0;background:#4fb6dc;display:grid;place-items:center;z-index:20;text-align:center;transition:opacity .4s}#laden h1{color:#fff;font-size:46px;margin:0;line-height:1}#laden p{color:#0e3440;margin:8px 0 0}
+</style>
+<div class="hud weg" id="kopf"></div><div class="hud weg" id="leiste"></div>
+<div id="sheet" class="weg"></div><div id="dialog" class="weg"></div><div id="toast" style="opacity:0"></div>
+<div id="laden"><div><h1>Wolkenburg</h1><p>Die Insel wird gebaut …</p></div></div>
+<style>/* POLITUR */
+button{border:2px solid #0b2f3a;background:linear-gradient(#ffe07a,#ffc531 46%,#f7ae14);box-shadow:inset 0 2px 0 #fff8,inset 0 -4px 0 #0002,0 4px 0 #0b2f3a}
+button:active{box-shadow:inset 0 2px 0 #fff8,inset 0 -3px 0 #0002,0 1px 0 #0b2f3a}
+button.rot,#unten button.rot{background:linear-gradient(#ff8a63,#f0553a 48%,#d63c22);box-shadow:inset 0 2px 0 #fff6,inset 0 -4px 0 #0002,0 4px 0 #0b2f3a;text-shadow:0 2px 0 #7d1f0e}
+button.gruen{background:linear-gradient(#7fdc6c,#3fae5a 50%,#2c9248);box-shadow:inset 0 2px 0 #fff6,inset 0 -4px 0 #0002,0 4px 0 #0b2f3a;text-shadow:0 2px 0 #17582a}
+button.still,#unten button:not(.rot),.tk,#leiste .kn .still{background:linear-gradient(#fff,#f3f8f6 50%,#d6e6e6);box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #0b2f3a1a,0 4px 0 #0b2f3a}
+.tk.an{background:linear-gradient(#ffe895,#ffc531 55%,#f7ae14);box-shadow:inset 0 2px 0 #fff8,inset 0 -4px 0 #0002,0 4px 0 #0b2f3a}
+button:disabled{background:linear-gradient(#dde5e7,#c3cfd3);box-shadow:inset 0 -4px 0 #0001,0 4px 0 #7d9097;border-color:#7d9097;text-shadow:none}
+.chip,.pille,.rund{background:linear-gradient(#2a6272,#17424e 60%,#103540);border:2px solid #0b2f3a;box-shadow:inset 0 2px 0 #ffffff30,0 3px 0 #0b2f3a66;text-shadow:0 2px 0 #0b2f3a}
+.chip svg{top:6px;left:6px}.chip i{height:6px;background:linear-gradient(#ffe07a,#f7ae14)}.chip.holz i{background:linear-gradient(#f6bf87,#d07f3c)}
+#quest,#wahl .k,#dialog .bl{border:2px solid #0b2f3a;background:linear-gradient(#fff,#f1f7f4);box-shadow:inset 0 2px 0 #fff,0 5px 0 #0b2f3a88}
+#sheet .bl{border:2px solid #0b2f3a;border-bottom:0;background:linear-gradient(#fff,#eaf4f3)}
+.karte{border:2px solid #0b2f3a;background:radial-gradient(circle at 50% 24%,#fffef2,#d9eee6 62%,#c2ddd6);box-shadow:inset 0 2px 0 #fff,0 4px 0 #0b2f3a}.karte:disabled{background:linear-gradient(#e3eaeb,#cdd8da);border-color:#7d9097}.karte.zu img{filter:grayscale(.7)}
+.zeile{border:2px solid #0b2f3a22;background:linear-gradient(#f6fbf9,#dfeeeb)}.zk{border-color:#0b2f3a55;box-shadow:none}
+.tabs button,.tabs button.an{box-shadow:none;border-color:#0b2f3a33;background:#e3f0ef;text-shadow:none}.tabs button.an{background:linear-gradient(#2a6272,#17424e);border-color:#0b2f3a}
+.inseln button,.inseln button:disabled{box-shadow:inset 0 2px 0 #fff8,inset 0 -4px 0 #0002,0 4px 0 #0b2f3a}.inseln button:disabled{box-shadow:0 4px 0 #7d9097}
+.punkt{border:2px solid #0b2f3a}#toast{border:2px solid #0b2f3a;box-shadow:0 4px 0 #0b2f3a66}.balken{border:2px solid #0b2f3a;height:15px}
+#sheet .bl,#dialog .bl{scrollbar-width:thin}
+#code{width:100%;height:96px;border:2px solid #0b2f3a;border-radius:12px;padding:8px 10px;font:600 16px/1.35 ui-monospace,monospace;background:#fff;color:var(--ink);resize:none;user-select:text;-webkit-user-select:text;word-break:break-all;margin-top:8px}
+</style>
+<script src="three.min.js"></script>
+<script src="daten.js"></script><script src="kampf.js"></script><script src="optik.js"></script><script src="modelle.js"></script><script src="buehne.js"></script><script src="spiel.js"></script>
+<script>
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{try{if(!localStorage.getItem('wolkenburg-offline')){localStorage.setItem('wolkenburg-offline','1');setTimeout(()=>SPIEL.hinweis('Fertig geladen: läuft jetzt auch ohne Internet'),1500)}}catch(e){}}).catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+</script>
+</body></html>
