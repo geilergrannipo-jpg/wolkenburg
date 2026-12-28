@@ -27,7 +27,7 @@
     }
     setOcc(b, v) { for (let y = b.y; y < b.y + b.s; y++) for (let x = b.x; x < b.x + b.s; x++) this.occ[(y + M) * F + x + M] = v; }
     darfSetzen(x, y) {
-      if (x < -M + .5 || y < -M + .5 || x > N + M - .5 || y > N + M - .5) return false;
+      if (x < -M + .5 || y < -M + .5 || x > N + M - .5 || y > N + M - .5 || Math.pow(Math.abs(x - N / 2) / (N / 2 + 5.2), 5) + Math.pow(Math.abs(y - N / 2) / (N / 2 + 5.2), 5) > .68) return false; // nicht über den Inselrand
       for (const b of this.b) if (b.hp > 0 && b.t !== 'mauer' && rectDist(x, y, b) < 1.6) return false;
       for (const b of this.b) if (b.hp > 0 && b.t === 'mauer' && rectDist(x, y, b) < .9) return false;
       return true;
